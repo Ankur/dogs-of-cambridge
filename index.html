@@ -198,6 +198,8 @@ a{color:var(--acc);font-weight:600}
 .badge{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--sun);color:var(--ink);padding:10px 14px;text-decoration:none;font-size:15px;line-height:1.3;box-shadow:var(--px),6px 6px 0 4px #1a1c2c55;transition:opacity .3s,transform .3s;text-align:center;white-space:nowrap}
 .badge b{font-family:var(--P);font-size:22px;line-height:1;font-weight:400;display:block;color:var(--ink);margin-bottom:6px}
 .badge.hide{opacity:0;transform:translateY(20px);pointer-events:none}
+.bsub{display:block}
+@media(max-width:640px){.badge{right:auto;left:50%;bottom:76px;transform:translateX(-50%);padding:10px 16px}.badge b{margin:0;font-size:22px}.bsub{display:none}.badge.hide{transform:translate(-50%,20px)}body:not(.home) .badge{display:none}}
 .load{font-weight:600;color:var(--mute)}
 .skip{display:flex;justify-content:flex-end;margin-top:18px}
 .skip .btn{background:var(--land);color:var(--mute);font-size:20px;padding:8px 12px;display:inline-flex;align-items:center;gap:8px}
@@ -259,7 +261,7 @@ a{color:var(--acc);font-weight:600}
  </div>
 </section>
 
-<a class="badge" id="badge" href="#explore"><b>Explore the data ↓</b>Data from the City of Cambridge</a>
+<a class="badge" id="badge" href="#explore"><b>Explore the data ↓</b><span class="bsub">Data from the City of Cambridge</span></a>
 
 <script>
 {
