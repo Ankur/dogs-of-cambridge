@@ -13,7 +13,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A trivia game about the licensed dogs of Cambridge, Massachusetts: guess the most popular dog names, rank the top breeds, match neighborhoods to their signature breeds and answer a lightning round against the clock. Afterwards, explore a neighborhood map with search by dog name or breed, per-neighborhood stats and a birth-year chart. 8-bit pixel art arcade style with a pixel dog sprite, sky-blue game screen and tall pixel lettering.">
+<meta name="claude:search" content="A trivia game about the licensed dogs of Cambridge, Massachusetts: guess the top 5 boy and girl dog names against a 30-second clock as letter hints fill in, then answer a lightning round. Afterwards, explore a neighborhood map with search by dog name or breed, per-neighborhood stats and a birth-year chart. 8-bit pixel art style with a pixel dog sprite, drifting clouds and a sky-blue game screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -23,7 +23,7 @@
 --px2:0 -4px 0 0 #566c86,0 4px 0 0 #566c86,-4px 0 0 0 #566c86,4px 0 0 0 #566c86}
 *{box-sizing:border-box;min-width:0;border-radius:0!important}
 html{scroll-padding-top:20px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 var(--B);overflow-x:clip}
+body{margin:0;font-variant-ligatures:none;background:var(--bg);color:var(--ink);font:18px/1.45 var(--B);overflow-x:clip}
 h1,h2,h3{font-family:var(--P);line-height:1.05;margin:0;font-weight:400;letter-spacing:.01em}
 h2{font-size:clamp(32px,4.2vw,48px)}h3{font-size:24px}
 button,input,select{font:inherit;color:inherit}
@@ -82,6 +82,9 @@ button{cursor:pointer;border:0;min-height:44px;padding:10px 18px;font-weight:600
 .msg{min-height:26px;font-weight:600;color:var(--mute);margin-bottom:8px}
 .msg.good{color:var(--acc)}.msg.bad{color:var(--bad)}
 .board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.board.five{grid-template-columns:1fr}
+.hint{display:flex;gap:6px}.hint b{display:inline-block;width:.7em;text-align:center;font-weight:400}.hint b.on{color:var(--ink);animation:lt .4s steps(3)}
+@keyframes lt{from{transform:translateY(-6px);opacity:0}}
 .tile{perspective:600px;height:46px;container-type:inline-size}
 .tile>div{position:relative;height:100%;transition:transform .4s steps(4);transform-style:preserve-3d}
 .tile.open>div{transform:rotateX(180deg)}
@@ -304,36 +307,40 @@ const cap=s=>{s=(s||'').trim().split(/[\s,]+/)[0]||'';s=s.replace(/[^A-Za-z'\-]/
 
 /* ---------- rounds ---------- */
 const ROUNDS=[
-  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 5','Name the 10 most popular boy dog names','Type as many as you can in 60 seconds.',1)},
-  {key:'girls',label:'Girls',run:()=>names('girls','Round 2 of 5','Now the 10 most popular girl names','',2)},
-  {key:'breeds',label:'Breeds',run:breeds},
-  {key:'match',label:'Match',run:match},
+  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 3','Can you guess the top 5 boy dog names in Cambridge?','You have 30 seconds. Letters fill in as the clock runs down.')},
+  {key:'girls',label:'Girls',run:()=>names('girls','Round 2 of 3','Can you guess the top 5 girl dog names in Cambridge?','')},
   {key:'light',label:'Lightning',run:lightning},
 ];
 function nextRound(){const i=S.res.length;if(i<ROUNDS.length)ROUNDS[i].run();else results()}
 
 function names(which,k,title,sub){
-  const board=G[which],other=G[which==='boys'?'girls':'boys'];
+  const full=G[which],board=full.slice(0,5),other=G[which==='boys'?'girls':'boys'];
+  const SEC=30,H0=5,H1=27;
   roundIntro(k,title,sub,()=>{
     const got=new Set();let pts=0;
-    stage.innerHTML=head(k,title,sub)+`<form class="typer" id="tf"><input id="ti" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a dog name" aria-label="Dog name"><button class="btn">Go</button></form><div class="msg" id="msg" aria-live="polite"></div><div class="board">${board.map(([n,c],i)=>`<div class="tile" id="t${i}"><div><div class="f"><span class="rank">${i+1}</span><i>?</i></div><div class="b"><span class="rank">${i+1}</span><span>${esc(n)}</span><small>${c} dogs</small></div></div></div>`).join('')}</div>`;
+    stage.innerHTML=head(k,title,sub)+`<form class="typer" id="tf"><input id="ti" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a dog name" aria-label="Dog name"><button class="btn">Go</button></form><div class="msg" id="msg" aria-live="polite"></div><div class="board five">${board.map(([n,c],i)=>`<div class="tile" id="t${i}"><div><div class="f"><span class="rank">${i+1}</span><i class="hint" aria-label="${n.length} letters">${[...n].map(()=>'<b>_</b>').join('')}</i></div><div class="b"><span class="rank">${i+1}</span><span>${esc(n)}</span><small>${c} dogs</small></div></div></div>`).join('')}</div>`;
     const inp=$('#ti'),msg=$('#msg');inp.focus();
     const say=(t,c)=>{msg.textContent=t;msg.className='msg '+(c||'')};
+    /* letter hints: each name reveals up to two thirds of its letters, in random order, spread over the round */
+    const ev=[];board.forEach(([n],i)=>{const idx=[...Array(n.length).keys()].sort(()=>Math.random()-.5),m=n.length-Math.ceil(n.length/3);
+      for(let j=0;j<m;j++)ev.push({t:H0+(H1-H0)*(j+(i+1)/6)/m,i,at:idx[j]})});ev.sort((a,b)=>a.t-b.t);
+    let left=()=>SEC,hi=null;
+    const hint=()=>{const el=SEC-left();while(ev.length&&ev[0].t<=el){const e=ev.shift();if(got.has(e.i))continue;const b=$('#t'+e.i).querySelectorAll('.hint b')[e.at];b.textContent=board[e.i][0][e.at];b.className='on'}};
     $('#tf').onsubmit=e=>{e.preventDefault();const n=cap(inp.value);if(!n)return;
-      const i=board.findIndex(b=>b[0]===n);
+      const i=board.findIndex(b=>b[0]===n),r=full.findIndex(b=>b[0]===n),j=other.findIndex(b=>b[0]===n);
       if(i>=0&&got.has(i)){shake(inp);inp.select();say(`Already got ${n}!`,'bad');}
       else if(i>=0){got.add(i);const p=100;pts+=p;setScore(p);const t=$('#t'+i);t.classList.add('open');pop(t,'+'+p);mood('happy');say(`Yes! ${n} is #${i+1}.`,'good');inp.value='';if(got.size===board.length)end();}
       else if(!COUNT.has(n)){shake(inp);inp.select();mood('sad');say(`No Cambridge dog is named ${n}.`,'bad');}
-      else{const j=other.findIndex(b=>b[0]===n);inp.value='';
-        say(j>=0?`${n} is the #${j+1} ${which==='boys'?'girl':'boy'} name! Not on this board.`:`${fmt(COUNT.get(n))} Cambridge ${COUNT.get(n)===1?'dog has':'dogs have'} been named ${n} since 2020, but it\u2019s not top 10.`);}
+      else{inp.value='';
+        say(r>=0?`So close! ${n} is #${r+1}.`:j>=0&&j<5?`${n} is the #${j+1} ${which==='boys'?'girl':'boy'} name! Not on this board.`:`${fmt(COUNT.get(n))} Cambridge ${COUNT.get(n)===1?'dog has':'dogs have'} been named ${n} since 2020, but it’s not top 5.`);}
     };
     let ended=false;
-    function end(){if(ended)return;ended=true;stopTimer();inp.disabled=true;
-      board.forEach((_,i)=>{if(!got.has(i)){const t=$('#t'+i);t.classList.add('miss');setTimeout(()=>t.classList.add('open'),80*i)}});
-      say(`${got.size} of 10 · ${pts} points`,'good');
+    function end(){if(ended)return;ended=true;clearInterval(hi);stopTimer();inp.disabled=true;
+      board.forEach((_,i)=>{if(!got.has(i)){const t=$('#t'+i);t.classList.add('miss');setTimeout(()=>t.classList.add('open'),120*i)}});
+      say(`${got.size} of 5 · ${pts} points`,'good');
       S.res.push({key:which,pts,max:board.length*100,marks:board.map((_,i)=>got.has(i)),miss:board.filter((_,i)=>!got.has(i)).map(b=>b[0])});
       next(S.res.length<ROUNDS.length?'Next round':'See results',nextRound);}
-    timer(60,end);
+    left=timer(SEC,end);hi=setInterval(hint,200);
   });
 }
 
@@ -392,7 +399,7 @@ function match(){
 }
 
 function lightning(){
-  const k='Round 5 of 5',Q=G.lightning;let qi=0,pts=0;const marks=[];
+  const k='Round 3 of 3',Q=G.lightning;let qi=0,pts=0;const marks=[];
   roundIntro(k,'Lightning round','Five quick questions, 10 seconds each. 100 points per right answer plus a speed bonus.',ask);
   function ask(){const q=Q[qi];let done=false;
     stage.innerHTML=head(`Lightning round · ${qi+1} of ${Q.length}`,`<span class="q">${esc(q.q)}</span>`,qi?'':'10 seconds per question. Faster answers score more.')+`<div class="opts">${q.opts.map(o=>`<button data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div><div class="fact" id="fact" aria-live="polite"></div>`;
