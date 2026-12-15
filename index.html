@@ -307,7 +307,7 @@ const cap=s=>{s=(s||'').trim().split(/[\s,]+/)[0]||'';s=s.replace(/[^A-Za-z'\-]/
 
 /* ---------- rounds ---------- */
 const ROUNDS=[
-  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 3','Can you guess the top 5 boy dog names in Cambridge?','You have 45 seconds. Letters fill in as the clock runs down.')},
+  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 3','Can you guess the top 5 boy dog names in Cambridge?','')},
   {key:'girls',label:'Girls',run:()=>names('girls','Round 2 of 3','Can you guess the top 5 girl dog names in Cambridge?','')},
   {key:'light',label:'Lightning',run:lightning},
 ];
@@ -315,7 +315,7 @@ function nextRound(){const i=S.res.length;if(i<ROUNDS.length)ROUNDS[i].run();els
 
 function names(which,k,title,sub){
   const full=G[which],board=full.slice(0,5),other=G[which==='boys'?'girls':'boys'];
-  const SEC=45,H0=7,H1=41;
+  const SEC=45,H0=3,H1=28;
   roundIntro(k,title,sub,()=>{
     const got=new Set();let pts=0;
     stage.innerHTML=head(k,title,sub)+`<form class="typer" id="tf"><input id="ti" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a dog name" aria-label="Dog name"><button class="btn">Go</button></form><div class="msg" id="msg" aria-live="polite"></div><div class="board five">${board.map(([n,c],i)=>`<div class="tile" id="t${i}"><div><div class="f"><span class="rank">${i+1}</span><i class="hint" aria-label="${n.length} letters">${[...n].map(()=>'<b>_</b>').join('')}</i></div><div class="b"><span class="rank">${i+1}</span><span>${esc(n)}</span><small>${c} dogs</small></div></div></div>`).join('')}</div>`;
