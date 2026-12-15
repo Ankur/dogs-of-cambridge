@@ -13,7 +13,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="A trivia game about the licensed dogs of Cambridge, Massachusetts: guess the top 5 boy and girl dog names against a 30-second clock as letter hints fill in, then answer a lightning round. Afterwards, explore a neighborhood map with search by dog name or breed, per-neighborhood stats and a birth-year chart. 8-bit pixel art style with a pixel dog sprite, drifting clouds and a sky-blue game screen.">
+<meta name="claude:search" content="A trivia game about the licensed dogs of Cambridge, Massachusetts: guess the top 5 boy and girl dog names against a 45-second clock as letter hints fill in, then answer a lightning round. Afterwards, explore a neighborhood map with search by dog name or breed, per-neighborhood stats and a birth-year chart. 8-bit pixel art style with a pixel dog sprite, drifting clouds and a sky-blue game screen.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -307,7 +307,7 @@ const cap=s=>{s=(s||'').trim().split(/[\s,]+/)[0]||'';s=s.replace(/[^A-Za-z'\-]/
 
 /* ---------- rounds ---------- */
 const ROUNDS=[
-  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 3','Can you guess the top 5 boy dog names in Cambridge?','You have 30 seconds. Letters fill in as the clock runs down.')},
+  {key:'boys',label:'Boys',run:()=>names('boys','Round 1 of 3','Can you guess the top 5 boy dog names in Cambridge?','You have 45 seconds. Letters fill in as the clock runs down.')},
   {key:'girls',label:'Girls',run:()=>names('girls','Round 2 of 3','Can you guess the top 5 girl dog names in Cambridge?','')},
   {key:'light',label:'Lightning',run:lightning},
 ];
@@ -315,7 +315,7 @@ function nextRound(){const i=S.res.length;if(i<ROUNDS.length)ROUNDS[i].run();els
 
 function names(which,k,title,sub){
   const full=G[which],board=full.slice(0,5),other=G[which==='boys'?'girls':'boys'];
-  const SEC=30,H0=5,H1=27;
+  const SEC=45,H0=7,H1=41;
   roundIntro(k,title,sub,()=>{
     const got=new Set();let pts=0;
     stage.innerHTML=head(k,title,sub)+`<form class="typer" id="tf"><input id="ti" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type a dog name" aria-label="Dog name"><button class="btn">Go</button></form><div class="msg" id="msg" aria-live="polite"></div><div class="board five">${board.map(([n,c],i)=>`<div class="tile" id="t${i}"><div><div class="f"><span class="rank">${i+1}</span><i class="hint" aria-label="${n.length} letters">${[...n].map(()=>'<b>_</b>').join('')}</i></div><div class="b"><span class="rank">${i+1}</span><span>${esc(n)}</span><small>${c} dogs</small></div></div></div>`).join('')}</div>`;
